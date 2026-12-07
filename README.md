@@ -2,9 +2,13 @@
 
 Convert an EPUB to PDF from the command line, without Calibre.
 
-- Works **only on DRM-free EPUBs**.
-- Adds an **initial table of contents** (TOC).
-- Two backends: **Typst** (default, with PDF bookmarks) or **HTML** via wkhtmltopdf.
+- Adds an initial table of contents (TOC).
+- Preserves ASCII-diagram indentation read from the EPUB CSS.
+- Styled tables (borders, shaded header) and code blocks.
+- Tolerates broken internal links (common in commercial EPUBs).
+- Two backends: Typst (default, PDF bookmarks) or HTML via wkhtmltopdf.
+
+Note: works only on DRM-free EPUBs.
 
 ## Requirements
 
@@ -15,7 +19,10 @@ Convert an EPUB to PDF from the command line, without Calibre.
 
 ## Install
 
-Linux only. Two options.
+Tested on Linux. On macOS install GNU coreutils (`brew install coreutils`) for
+`readlink -f` and `realpath -m`; on Windows use WSL.
+
+Two options.
 
 ### Run directly
 
