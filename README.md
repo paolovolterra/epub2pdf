@@ -94,6 +94,21 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 - wkhtmltopdf 0.12.6 from Ubuntu (unpatched Qt) does not create bookmarks.
 - Typst PDFs are about 3× larger than wkhtmltopdf ones (images are not recompressed).
 
+## Roadmap
+
+Possible future features (not implemented yet):
+
+- DRM detection — block early on `encryption.xml` / `rights.xml` with a clear message.
+- Default output name — `<title>.pdf` next to the EPUB when no output is given.
+- Configurable TOC depth (`--toc-depth N`).
+- Dependency check (`--check`).
+- Page-number footer in the Typst backend.
+- Configurable margins, font and paper size from the CLI.
+- Cover extraction (`--cover`).
+- Batch conversion (multiple EPUBs in one run).
+- PDF compression (ghostscript) to shrink the ~3× larger Typst output.
+- `epub2md` — Markdown extraction instead of PDF.
+
 ## License
 
 [MIT](LICENSE) © 2026 Paolo Volterra
