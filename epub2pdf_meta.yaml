@@ -1,0 +1,6 @@
+papersize: a4
+fontsize: 11pt
+mainfont: DejaVu Serif
+margin:
+  x: 2cm
+  y: 2.2cm
