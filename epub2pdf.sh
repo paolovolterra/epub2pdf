@@ -6,7 +6,7 @@
 set -euo pipefail
 MODE=typst; [[ "${1:-}" == "--html" ]] && { MODE=html; shift; }
 IN="$(realpath "$1")"; OUT="$(realpath -m "$2")"; TITLE="${3:-}"
-HERE="$(cd "$(dirname "$0")" && pwd)"
+HERE="$(cd "$(dirname "$(readlink -f "$0")")" && pwd)"
 PANDOC="${PANDOC:-$HOME/.local/bin/pandoc}"; [[ -x "$PANDOC" ]] || PANDOC=pandoc
 W="$(mktemp -d)"; trap 'rm -rf "$W"' EXIT
 TT=(); [[ -n "$TITLE" ]] && TT=(--metadata title="$TITLE")

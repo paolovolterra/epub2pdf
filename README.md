@@ -13,6 +13,30 @@ Convert an EPUB to PDF from the command line, without Calibre.
 - [wkhtmltopdf](https://wkhtmltopdf.org/) (only for `--html`)
 - `pdfinfo` (poppler-utils) — optional, prints page count and file size at the end
 
+## Install
+
+Linux only. Two options.
+
+### Run directly
+
+```bash
+chmod +x epub2pdf.sh
+./epub2pdf.sh book.epub book.pdf
+```
+
+The script must stay in the same directory as its support files.
+
+### Install as a command
+
+```bash
+./install.sh                 # installs to ~/.local (bin + share/epub2pdf)
+epub2pdf book.epub book.pdf  # once ~/.local/bin is on your PATH
+```
+
+`install.sh [PREFIX]` installs the script and its support files under `PREFIX`
+and links the `epub2pdf` command into `PREFIX/bin`. The command follows the
+symlink, so it works from anywhere.
+
 ## Usage
 
 ```bash
@@ -44,11 +68,13 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 
 ## Files
 
+- `epub2pdf.sh` — the converter.
 - `epub2pdf_meta.yaml` — page and typography settings (A4, 11 pt, DejaVu Serif, margins).
 - `epub2pdf_style.typ` — Typst styling: table borders and header shading, code size, `divider` redefinition.
 - `epub2pdf_diagrams.lua` — restores original indentation of ASCII diagrams from the EPUB CSS; promotes bold subtitle paragraphs to H2.
 - `epub2pdf_links.lua` — drops internal links pointing to missing labels (common in EPUBs).
 - `epub2pdf.css` — stylesheet for the `--html` backend.
+- `install.sh` — installs the command and its support files.
 
 ## Notes
 
@@ -60,3 +86,7 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
   in commercial EPUBs.
 - wkhtmltopdf 0.12.6 from Ubuntu (unpatched Qt) does not create bookmarks.
 - Typst PDFs are about 3× larger than wkhtmltopdf ones (images are not recompressed).
+
+## License
+
+[MIT](LICENSE) © 2026 Paolo Volterra
