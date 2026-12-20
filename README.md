@@ -79,7 +79,9 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 - `epub2pdf_meta.yaml` — page and typography settings (A4, 11 pt, DejaVu Serif, margins).
 - `epub2pdf_style.typ` — Typst styling: table borders and header shading, code size, `divider` redefinition.
 - `epub2pdf_diagrams.lua` — restores original indentation of ASCII diagrams from the EPUB CSS; promotes bold subtitle paragraphs to H2.
-- `epub2pdf_links.lua` — drops internal links pointing to missing labels (common in EPUBs).
+- `epub2pdf_links.lua` — drops internal links pointing to missing labels (common in EPUBs);
+  in the Typst backend turns the ids of links (footnote references) and spans
+  (index anchors) into `#metadata(none)<id>` anchors, so back-links and index links resolve.
 - `epub2pdf.css` — stylesheet for the `--html` backend.
 - `install.sh` — installs the command and its support files.
 
@@ -91,6 +93,11 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
   "expected function, found content".
 - Typst rejects links to missing labels ("label … does not exist") — frequent
   in commercial EPUBs.
+- pandoc's Typst writer emits no label for a link's id (`<a id="fn1" href="#rfn1">`),
+  so footnote back-links fail; and consecutive empty anchors, typical of
+  back-of-book indexes (`<span id="a"/><span id="b"/>`), become adjacent labels
+  (`text<a><b>`) of which Typst keeps only one. Both are rewritten as
+  `#metadata(none)<id>` anchors.
 - wkhtmltopdf 0.12.6 from Ubuntu (unpatched Qt) does not create bookmarks.
 - Typst PDFs are about 3× larger than wkhtmltopdf ones (images are not recompressed).
 
