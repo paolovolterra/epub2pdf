@@ -1,0 +1,39 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-latest, pandoc: windows-x86_64.zip, typst: x86_64-pc-windows-msvc.zip}
+          - {os: ubuntu-latest, pandoc: linux-amd64.tar.gz, typst: x86_64-unknown-linux-musl.tar.xz}
+          - {os: macos-latest, pandoc: arm64-macOS.zip, typst: aarch64-apple-darwin.tar.xz}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install pandoc 3.14, Typst 0.14.2 and pypdf
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
+          gh release download 3.14 -R jgm/pandoc -p "pandoc-3.14-${{ matrix.pandoc }}"
+          gh release download v0.14.2 -R typst/typst -p "typst-${{ matrix.typst }}"
+          for f in *.zip; do [ -e "$f" ] && unzip -q "$f"; done
+          for f in *.tar.*; do [ -e "$f" ] && tar -xf "$f"; done
+          for t in pandoc typst; do
+            d="$(dirname "$(find "$PWD" -type f \( -name "$t" -o -name "$t.exe" \) | head -1)")"
+            if [ "$RUNNER_OS" = Windows ]; then cygpath -w "$d"; else echo "$d"; fi >> "$GITHUB_PATH"
+          done
+          python -m pip install -q "pypdf[image]"
+      - run: pandoc --version | head -1 && typst --version
+      - run: python -m unittest discover -s tests -v
