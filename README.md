@@ -13,6 +13,12 @@ Note: works only on DRM-free files.
 
 ## Versions and news
 
+**Preview — 23 December 2026: native Windows version**
+
+- Python version for Windows, Linux and macOS, without WSL, on the
+  [`python-port`](https://github.com/paolovolterra/epub2pdf/tree/python-port) branch;
+  see [Windows](#windows).
+
 **1.2.0 — 23 December 2026: MOBI and AZW3 support**
 
 - New input formats: `.mobi`, `.azw`, `.azw3`, `.prc`, converted through `mobitool` (libmobi).
@@ -47,17 +53,27 @@ Tested on Linux. On macOS install GNU coreutils (`brew install coreutils`) for
 
 ### Windows
 
-epub2pdf is a Bash script and does not run natively in PowerShell or `cmd`.
-Use [WSL](https://learn.microsoft.com/windows/wsl/install) (expected to work, not tested yet):
+**EPUB files: no WSL needed.** The Python version, on the
+[`python-port`](https://github.com/paolovolterra/epub2pdf/tree/python-port) branch,
+runs natively on Windows (tested automatically on Windows, Linux and macOS):
 
-1. Install Ubuntu from an administrator PowerShell: `wsl --install`.
-2. Inside Ubuntu: `sudo apt install unzip poppler-utils fonts-dejavu libmobi-tools python3`.
-3. Install pandoc ≥ 3.1.2 and Typst 0.14.x from their release pages (the Ubuntu
-   packages may be too old or missing).
-4. Run `./install.sh`; Windows files are under `/mnt/c`, for example
-   `epub2pdf /mnt/c/Users/me/Downloads/book.mobi /mnt/c/Users/me/Downloads/book.pdf`.
+1. Install [Python](https://www.python.org/downloads/), [pandoc](https://pandoc.org/installing.html)
+   ≥ 3.1.2 and [Typst](https://github.com/typst/typst/releases) 0.14.x for Windows, all on your `PATH`.
+2. [Download the branch as a ZIP](https://github.com/paolovolterra/epub2pdf/archive/refs/heads/python-port.zip)
+   and extract it, keeping its files together.
+3. From PowerShell or `cmd`, in that folder:
 
-There are two options on every system.
+```bat
+.\epub2pdf.cmd "C:\Books\my book.epub" "C:\Books\my book.pdf"
+```
+
+**MOBI and AZW3 files** also need `mobitool`, for which libmobi publishes no
+ready-made Windows program: convert them to EPUB first, or run the Bash script in
+[WSL](https://learn.microsoft.com/windows/wsl/install) (expected to work, not tested).
+
+### Linux and macOS
+
+There are two options.
 
 ### Run directly
 
