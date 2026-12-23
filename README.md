@@ -13,6 +13,11 @@ Note: works only on DRM-free files.
 
 ## Versions and news
 
+**Next version (branch `python-port`): native Windows support**
+
+- `epub2pdf.py`, one Python program for Windows, Linux and macOS, with the `epub2pdf.cmd` launcher.
+- Automatic tests on the three systems.
+
 **1.2.0 — 23 December 2026: MOBI and AZW3 support**
 
 - New input formats: `.mobi`, `.azw`, `.azw3`, `.prc`, converted through `mobitool` (libmobi).
@@ -45,19 +50,30 @@ Note: works only on DRM-free files.
 Tested on Linux. On macOS install GNU coreutils (`brew install coreutils`) for
 `readlink -f` and `realpath -m`.
 
-### Windows
+### Windows (Python version)
 
-epub2pdf is a Bash script and does not run natively in PowerShell or `cmd`.
-Use [WSL](https://learn.microsoft.com/windows/wsl/install) (expected to work, not tested yet):
+`epub2pdf.py` is a port of the Bash script that runs natively on Windows, Linux
+and macOS; it needs Python 3.9 or later and no extra Python packages.
 
-1. Install Ubuntu from an administrator PowerShell: `wsl --install`.
-2. Inside Ubuntu: `sudo apt install unzip poppler-utils fonts-dejavu libmobi-tools python3`.
-3. Install pandoc ≥ 3.1.2 and Typst 0.14.x from their release pages (the Ubuntu
-   packages may be too old or missing).
-4. Run `./install.sh`; Windows files are under `/mnt/c`, for example
-   `epub2pdf /mnt/c/Users/me/Downloads/book.mobi /mnt/c/Users/me/Downloads/book.pdf`.
+1. Install [Python](https://www.python.org/downloads/), [pandoc](https://pandoc.org/installing.html)
+   ≥ 3.1.2 and [Typst](https://github.com/typst/typst/releases) 0.14.x, all on your `PATH`.
+2. Download this repository and keep its files together.
+3. From PowerShell or `cmd`, in that folder:
 
-There are two options on every system.
+```bat
+.\epub2pdf.cmd "C:\Books\my book.epub" "C:\Books\my book.pdf"
+```
+
+Without the second argument the PDF goes to the current folder. Add the folder to
+`PATH` to call `epub2pdf` from anywhere. On Linux and macOS: `python3 epub2pdf.py book.epub`.
+
+- EPUB conversion is tested automatically on Windows, Linux and macOS.
+- MOBI and AZW3 also need `mobitool`, for which libmobi publishes no ready-made
+  Windows program: on Windows convert them to EPUB first, or use
+  [WSL](https://learn.microsoft.com/windows/wsl/install) (not tested).
+- If the DejaVu Serif font is not installed, Typst uses its built-in serif font.
+
+For the Bash script there are two options.
 
 ### Run directly
 
@@ -116,6 +132,8 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 ## Files
 
 - `epub2pdf.sh` — the converter.
+- `epub2pdf.py` — the converter in Python, for Windows, Linux and macOS.
+- `epub2pdf.cmd` — Windows launcher for `epub2pdf.py`.
 - `epub2pdf_meta.yaml` — page and typography settings (A4, 11 pt, DejaVu Serif, margins).
 - `epub2pdf_style.typ` — Typst styling: table borders and header shading, code size, `divider` redefinition.
 - `epub2pdf_diagrams.lua` — restores original indentation of ASCII diagrams from the EPUB CSS; promotes bold subtitle paragraphs to H2.

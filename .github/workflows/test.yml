@@ -28,8 +28,11 @@ jobs:
           mkdir "$RUNNER_TEMP/tools" && cd "$RUNNER_TEMP/tools"
           gh release download 3.14 -R jgm/pandoc -p "pandoc-3.14-${{ matrix.pandoc }}"
           gh release download v0.14.2 -R typst/typst -p "typst-${{ matrix.typst }}"
-          for f in *.zip; do [ -e "$f" ] && unzip -q "$f"; done
-          for f in *.tar.*; do [ -e "$f" ] && tar -xf "$f"; done
+          for f in *.zip; do
+            [ -e "$f" ] || continue
+            if [ "$RUNNER_OS" = Windows ]; then python -m zipfile -e "$f" .; else unzip -q "$f"; fi
+          done
+          for f in *.tar.*; do if [ -e "$f" ]; then tar -xf "$f"; fi; done
           for t in pandoc typst; do
             d="$(dirname "$(find "$PWD" -type f \( -name "$t" -o -name "$t.exe" \) | head -1)")"
             if [ "$RUNNER_OS" = Windows ]; then cygpath -w "$d"; else echo "$d"; fi >> "$GITHUB_PATH"
