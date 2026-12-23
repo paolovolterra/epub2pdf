@@ -1,28 +1,63 @@
 # epub2pdf
 
-Convert an EPUB to PDF from the command line, without Calibre.
+Convert an EPUB, MOBI or AZW3 e-book to PDF from the command line, without Calibre.
 
+- Reads EPUB and, since 1.2.0, MOBI, AZW, AZW3 and PRC.
 - Adds an initial table of contents (TOC).
 - Preserves ASCII-diagram indentation read from the EPUB CSS.
 - Styled tables (borders, shaded header) and code blocks.
 - Tolerates broken internal links (common in commercial EPUBs).
 - Two backends: Typst (default, PDF bookmarks) or HTML via wkhtmltopdf.
 
-Note: works only on DRM-free EPUBs.
+Note: works only on DRM-free files.
+
+## Versions and news
+
+**1.2.0 — 23 December 2026: MOBI and AZW3 support**
+
+- New input formats: `.mobi`, `.azw`, `.azw3`, `.prc`, converted through `mobitool` (libmobi).
+- MOBI 6 files carry no real headings: they are rebuilt from the book's own
+  index, so the PDF gets a table of contents and bookmarks.
+- Page breaks of the original MOBI are kept (Typst backend and `--html`).
+- Clear messages for missing arguments, missing files and unreadable MOBI files.
+
+**1.1.0 — 20 December 2026: footnotes and book indexes**
+
+- Fixed the Typst error "label … does not exist" on footnote back-links and on
+  the links of back-of-book indexes.
+
+**1.0.0 — 7 December 2026: first public release**
+
+- EPUB to PDF with table of contents, bookmarks, styled tables and ASCII diagrams;
+  Typst and wkhtmltopdf backends; install script; MIT license.
 
 ## Requirements
 
 - [pandoc](https://pandoc.org/) ≥ 3.1.2 (tested with 3.14)
 - [Typst](https://typst.app/) 0.14.x (default backend)
 - [wkhtmltopdf](https://wkhtmltopdf.org/) (only for `--html`)
+- `mobitool` from [libmobi](https://github.com/bfabiszewski/libmobi) and Python 3 (only for MOBI/AZW/AZW3;
+  Debian/Ubuntu: `sudo apt install libmobi-tools`)
 - `pdfinfo` (poppler-utils) — optional, prints page count and file size at the end
 
 ## Install
 
 Tested on Linux. On macOS install GNU coreutils (`brew install coreutils`) for
-`readlink -f` and `realpath -m`; on Windows use WSL.
+`readlink -f` and `realpath -m`.
 
-Two options.
+### Windows
+
+epub2pdf is a Bash script and does not run natively in PowerShell or `cmd`.
+Use [WSL](https://learn.microsoft.com/windows/wsl/install) (expected to work, not tested yet):
+
+1. Install Ubuntu from an administrator PowerShell: `wsl --install`.
+2. Inside Ubuntu: `sudo apt install unzip poppler-utils fonts-dejavu libmobi-tools python3`.
+3. Install pandoc ≥ 3.1.2 and Typst 0.14.x from their release pages (the Ubuntu
+   packages may be too old or missing).
+4. Run `./install.sh`; Windows files are under `/mnt/c`, for example
+   `epub2pdf /mnt/c/Users/me/Downloads/book.mobi /mnt/c/Users/me/Downloads/book.pdf`.
+
+There are two options on every system.
 
 ### Run directly
 
@@ -47,14 +82,17 @@ symlink, so it works from anywhere.
 ## Usage
 
 ```bash
-epub2pdf.sh [--html] <book.epub> <out.pdf> ["Title"]
+epub2pdf.sh [--html] <book.epub|.mobi|.azw|.azw3|.prc> <out.pdf> ["Title"]
 ```
 
-`Title` is optional: when given it overrides the title in the EPUB metadata.
+`Title` is optional: when given it overrides the title in the book metadata.
 
 ```bash
 # Typst backend (default) — PDF with bookmarks and table borders
 epub2pdf.sh book.epub book.pdf
+
+# MOBI or AZW3 input
+epub2pdf.sh book.mobi book.pdf
 
 # Custom output path and title
 epub2pdf.sh book.epub out/book.pdf "My Book"
@@ -70,6 +108,8 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 
 - **Typst backend**: pandoc converts the EPUB with `--toc` (table of contents)
   and the Typst PDF engine, using `--extract-media` to pull out images.
+- **MOBI/AZW3 input**: `mobitool` turns the file into an EPUB, `mobi2epub.py` rebuilds
+  headings and page breaks, then the conversion continues as for any EPUB.
 - **HTML backend**: pandoc produces an intermediate HTML page, then
   wkhtmltopdf renders it to PDF (no bookmarks).
 
@@ -82,12 +122,16 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 - `epub2pdf_links.lua` — drops internal links pointing to missing labels (common in EPUBs);
   in the Typst backend turns the ids of links (footnote references) and spans
   (index anchors) into `#metadata(none)<id>` anchors, so back-links and index links resolve.
+- `mobi2epub.py` — MOBI/AZW/AZW3 to EPUB: headings from the NCX index, page breaks.
+- `epub2pdf_mobi.lua` — page breaks and bookmark-only headings of MOBI files (Typst backend).
 - `epub2pdf.css` — stylesheet for the `--html` backend.
 - `install.sh` — installs the command and its support files.
 
 ## Notes
 
-- DRM-protected EPUBs cannot be converted.
+- DRM-protected files cannot be converted.
+- MOBI 6 font sizes and centring are not preserved.
+- Headings made only of an image produce an empty bookmark.
 - pandoc 3.14 emits `#divider()` but Typst < 0.15 defines `divider` as content,
   so the style file redefines it — otherwise compilation fails with
   "expected function, found content".
@@ -106,13 +150,13 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 Possible future features (not implemented yet):
 
 - DRM detection — block early on `encryption.xml` / `rights.xml` with a clear message.
-- Default output name — `<title>.pdf` next to the EPUB when no output is given.
+- Default output name — `<title>.pdf` next to the book when no output is given.
 - Configurable TOC depth (`--toc-depth N`).
 - Dependency check (`--check`).
 - Page-number footer in the Typst backend.
 - Configurable margins, font and paper size from the CLI.
 - Cover extraction (`--cover`).
-- Batch conversion (multiple EPUBs in one run).
+- Batch conversion (multiple books in one run).
 - PDF compression (ghostscript) to shrink the ~3× larger Typst output.
 - `epub2md` — Markdown extraction instead of PDF.
 

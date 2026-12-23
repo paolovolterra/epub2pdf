@@ -4,3 +4,6 @@ pre,code{font-family:"DejaVu Sans Mono",monospace;font-size:9.5pt;white-space:pr
 table{border-collapse:collapse;font-size:10pt}td,th{border:1px solid #999;padding:3px}
 img{max-width:100%}a{color:#1a4f8b;text-decoration:none}
 *{background:#fff !important;background-color:#fff !important}
+
+/* page breaks from MOBI files (mobi2epub.py) */
+.mobi-pb { page-break-after: always; }
