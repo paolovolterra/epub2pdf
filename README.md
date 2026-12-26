@@ -19,6 +19,11 @@ Note: works only on DRM-free files.
   [`python-port`](https://github.com/paolovolterra/epub2pdf/tree/python-port) branch;
   see [Windows](#windows).
 
+**1.2.1 — 26 December 2026: spaces in internal file names**
+
+- Fixed the Typst errors "unclosed label" and "label … does not exist" on EPUBs
+  whose internal files have spaces in their names (e.g. `01 - Epilogue.html`).
+
 **1.2.0 — 23 December 2026: MOBI and AZW3 support**
 
 - New input formats: `.mobi`, `.azw`, `.azw3`, `.prc`, converted through `mobitool` (libmobi).
@@ -137,7 +142,7 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
 - `epub2pdf_diagrams.lua` — restores original indentation of ASCII diagrams from the EPUB CSS; promotes bold subtitle paragraphs to H2.
 - `epub2pdf_links.lua` — drops internal links pointing to missing labels (common in EPUBs);
   in the Typst backend turns the ids of links (footnote references) and spans
-  (index anchors) into `#metadata(none)<id>` anchors, so back-links and index links resolve.
+  (index anchors) into `#metadata(none)#label("id")` anchors, so back-links and index links resolve.
 - `mobi2epub.py` — MOBI/AZW/AZW3 to EPUB: headings from the NCX index, page breaks.
 - `epub2pdf_mobi.lua` — page breaks and bookmark-only headings of MOBI files (Typst backend).
 - `epub2pdf.css` — stylesheet for the `--html` backend.
@@ -157,7 +162,10 @@ EPUB2PDF_DEBUG=1 epub2pdf.sh book.epub book.pdf
   so footnote back-links fail; and consecutive empty anchors, typical of
   back-of-book indexes (`<span id="a"/><span id="b"/>`), become adjacent labels
   (`text<a><b>`) of which Typst keeps only one. Both are rewritten as
-  `#metadata(none)<id>` anchors.
+  `#metadata(none)#label("id")` anchors.
+- pandoc builds ids from the internal file names: `<id>` does not accept spaces,
+  `#label("id")` does; and the Typst writer decodes `%20` in link targets but not
+  in ids, so the filter decodes the ids too.
 - wkhtmltopdf 0.12.6 from Ubuntu (unpatched Qt) does not create bookmarks.
 - Typst PDFs are about 3× larger than wkhtmltopdf ones (images are not recompressed).
 

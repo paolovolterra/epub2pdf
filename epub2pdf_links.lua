@@ -5,13 +5,29 @@
 -- In typst si mette un'ancora #metadata(none)<id> prima del link (uno Span non basta:
 -- la label seguente, es. il segnaposto di pagina <..._page-204>, la sovrascriverebbe);
 -- negli altri formati l'identificatore passa a uno Span che avvolge il link.
+-- Gli id possono contenere spazi (pandoc li ricava dai nomi dei file interni, es.
+-- "01 - Epilogo.html"): <id> non li ammette, #label("id") accetta qualsiasi stringa.
+local ids = {}
+-- Il writer typst decodifica i %XX nel bersaglio dei link ma non negli id
+-- ("03%20-%20Introduzione.html_fn-4-4"): in typst si decodificano anche gli id.
+local function decode(s)
+  if FORMAT ~= "typst" then return s end
+  return (s:gsub("%%(%x%x)", function(h) return string.char(tonumber(h, 16)) end))
+end
+local function anchor(id)
+  id = decode(id)
+  ids[id] = true
+  local q = id:gsub("\\", "\\\\"):gsub('"', '\\"')
+  return pandoc.RawInline("typst", '#metadata(none)#label("' .. q .. '")')
+end
+
 function Pandoc(doc)
   local moved = 0
   doc = doc:walk({ Link = function(l)
     if l.identifier and l.identifier ~= "" then
       local id = l.identifier; l.identifier = ""; moved = moved + 1
       if FORMAT == "typst" then
-        return { pandoc.RawInline("typst", "#metadata(none)<" .. id .. ">"), l }
+        return { anchor(id), l }
       end
       return pandoc.Span({ l }, pandoc.Attr(id))
     end
@@ -23,24 +39,24 @@ function Pandoc(doc)
     doc = doc:walk({ Span = function(s)
       if s.identifier and s.identifier ~= "" then
         local id = s.identifier; s.identifier = ""; moved = moved + 1
-        local out = { pandoc.RawInline("typst", "#metadata(none)<" .. id .. ">") }
+        local out = { anchor(id) }
         if #s.content > 0 then table.insert(out, s) end
         return out
       end
     end })
   end
-  local ids = {}
-  local function add(el) if el.identifier and el.identifier ~= "" then ids[el.identifier] = true end end
-  local function raw(el)
-    local id = el.format == "typst" and el.text:match("^#metadata%(none%)<(.+)>$")
-    if id then ids[id] = true end
+  local function add(el)
+    if el.identifier and el.identifier ~= "" then
+      local id = decode(el.identifier); ids[id] = true
+      if id ~= el.identifier then el.identifier = id; return el end
+    end
   end
-  doc:walk({ Header = add, Div = add, Span = add, CodeBlock = add, Code = add,
-             Table = add, Figure = add, Image = add, RawInline = raw })
+  doc = doc:walk({ Header = add, Div = add, Span = add, CodeBlock = add, Code = add,
+             Table = add, Figure = add, Image = add })
   local dropped = 0
   doc = doc:walk({ Link = function(l)
     local t = l.target:match("^#(.+)$")
-    if t and not ids[t] then dropped = dropped + 1; return l.content end
+    if t and not ids[decode(t)] then dropped = dropped + 1; return l.content end
   end })
   if os.getenv("EPUB2PDF_DEBUG") then
     io.stderr:write("LINKS: " .. moved .. " id di Link trasformati in ancore, rimossi " .. dropped .. " link interni rotti\n")
