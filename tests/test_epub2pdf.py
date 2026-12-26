@@ -43,21 +43,23 @@ def png():
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 
 
-def write_epub(path):
+def write_epub(path, ch1="ch1.xhtml"):
+    link = ch1.replace(" ", "%20")
     page = ('<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title>'
             '<link rel="stylesheet" type="text/css" href="s.css"/></head><body>{}</body></html>')
     opf = """<?xml version="1.0"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="i">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="i">test</dc:identifier>
 <dc:title>Test book</dc:title><dc:language>en</dc:language></metadata><manifest>
-<item id="a" href="ch1.xhtml" media-type="application/xhtml+xml"/><item id="b" href="ch2.xhtml" media-type="application/xhtml+xml"/>
+<item id="a" href="CH1NAME" media-type="application/xhtml+xml"/><item id="b" href="ch2.xhtml" media-type="application/xhtml+xml"/>
 <item id="c" href="s.css" media-type="text/css"/><item id="d" href="dot.png" media-type="image/png"/></manifest>
-<spine><itemref idref="a"/><itemref idref="b"/></spine></package>"""
+<spine><itemref idref="a"/><itemref idref="b"/></spine></package>""".replace("CH1NAME", ch1)
     box = """<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
 <rootfiles><rootfile full-path="O/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>"""
     with zipfile.ZipFile(path, "w") as z:
         z.writestr("mimetype", "application/epub+zip")
         for name, data in (("META-INF/container.xml", box), ("O/content.opf", opf), ("O/s.css", CSS),
-                           ("O/ch1.xhtml", page.format(CH1)), ("O/ch2.xhtml", page.format(CH2)), ("O/dot.png", png())):
+                           ("O/" + ch1, page.format(CH1.replace('href="#', f'href="{link}#'))),
+                           ("O/ch2.xhtml", page.format(CH2.replace("ch1.xhtml", link))), ("O/dot.png", png())):
             z.writestr(name, data)
 
 
@@ -103,6 +105,12 @@ class Convert(unittest.TestCase):
     def test_default_output_name(self):
         write_epub(self.dir / "book.epub")
         r = self.call("book.epub")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.check_pdf(self.dir / "book.pdf")
+
+    def test_spaces_in_internal_file_names(self):
+        write_epub(self.dir / "book.epub", ch1="01 - Chapter.xhtml")
+        r = self.call("book.epub", EPUB2PDF_DEBUG="1")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.check_pdf(self.dir / "book.pdf")
 
