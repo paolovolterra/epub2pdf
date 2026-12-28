@@ -19,6 +19,11 @@ Note: works only on DRM-free files.
   [`python-port`](https://github.com/paolovolterra/epub2pdf/tree/python-port) branch;
   see [Windows](#windows).
 
+**1.2.2 — 28 December 2026: anchors inside headings**
+
+- Fixed the Typst error "label … occurs multiple times" on EPUBs whose headings
+  contain anchors that are link targets (e.g. `<h1><a id="_Toc1"></a>Chapter</h1>`).
+
 **1.2.1 — 26 December 2026: spaces in internal file names**
 
 - Fixed the Typst errors "unclosed label" and "label … does not exist" on EPUBs

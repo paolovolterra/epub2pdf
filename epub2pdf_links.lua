@@ -23,6 +23,30 @@ end
 
 function Pandoc(doc)
   local moved = 0
+  -- Id dentro un titolo (<h1><a id="_Toc1"/>...): un'ancora nel titolo verrebbe ricopiata
+  -- dall'indice (--toc) e typst rifiuta i link ("label ... occurs multiple times").
+  -- Si tolgono dal titolo e i link che vi puntano vanno all'etichetta del titolo.
+  local alias, nh = {}, 0
+  if FORMAT == "typst" then
+    doc = doc:walk({ Header = function(h)
+      local inner = {}
+      local function take(el)
+        if el.identifier and el.identifier ~= "" then
+          table.insert(inner, decode(el.identifier)); el.identifier = ""; return el
+        end
+      end
+      local content = h.content:walk({ Span = take, Link = take })
+      if #inner == 0 then return end
+      h.content = content
+      if h.identifier == "" then nh = nh + 1; h.identifier = "epub2pdf-titolo-" .. nh end
+      for _, id in ipairs(inner) do alias[id] = decode(h.identifier); moved = moved + 1 end
+      return h
+    end })
+    doc = doc:walk({ Link = function(l)
+      local t = l.target:match("^#(.+)$")
+      if t and alias[decode(t)] then l.target = "#" .. alias[decode(t)]; return l end
+    end })
+  end
   doc = doc:walk({ Link = function(l)
     if l.identifier and l.identifier ~= "" then
       local id = l.identifier; l.identifier = ""; moved = moved + 1
