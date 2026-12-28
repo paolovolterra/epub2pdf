@@ -43,7 +43,7 @@ def png():
     return b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", head) + chunk(b"IDAT", zlib.compress(rows)) + chunk(b"IEND", b"")
 
 
-def write_epub(path, ch1="ch1.xhtml"):
+def write_epub(path, ch1="ch1.xhtml", ch2=CH2):
     link = ch1.replace(" ", "%20")
     page = ('<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>t</title>'
             '<link rel="stylesheet" type="text/css" href="s.css"/></head><body>{}</body></html>')
@@ -59,7 +59,7 @@ def write_epub(path, ch1="ch1.xhtml"):
         z.writestr("mimetype", "application/epub+zip")
         for name, data in (("META-INF/container.xml", box), ("O/content.opf", opf), ("O/s.css", CSS),
                            ("O/" + ch1, page.format(CH1.replace('href="#', f'href="{link}#'))),
-                           ("O/ch2.xhtml", page.format(CH2.replace("ch1.xhtml", link))), ("O/dot.png", png())):
+                           ("O/ch2.xhtml", page.format(ch2.replace("ch1.xhtml", link))), ("O/dot.png", png())):
             z.writestr(name, data)
 
 
@@ -113,6 +113,15 @@ class Convert(unittest.TestCase):
         r = self.call("book.epub", EPUB2PDF_DEBUG="1")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.check_pdf(self.dir / "book.pdf")
+
+    def test_anchors_inside_headings(self):
+        ch2 = CH2.replace('<h1 id="c2">', '<h1><span id="t1"></span><a id="t2"></a>')
+        ch2 += '<p><a href="#t1">Jump one</a>, <a href="#t2">jump two</a>.</p>'
+        write_epub(self.dir / "book.epub", ch2=ch2)
+        r = self.call("book.epub", EPUB2PDF_DEBUG="1")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.check_pdf(self.dir / "book.pdf")
+        self.assertIn("rimossi 1 link", r.stderr)  # only the deliberately broken one
 
     @unittest.skipUnless(os.name == "nt", "Windows only")
     def test_windows_launcher(self):
